@@ -64,10 +64,10 @@ PAPAS
 -   Papas por persona: 200 g (base estándar, salvo que el usuario indique otra cantidad para el evento)
 
 CEBOLLA Y PIMIENTO
--   Cebolla: 50 g por persona.
--   Pimiento: 50 g por persona.
+-   Cebolla: 30 g por persona.
+-   Pimiento: 30 g por persona.
 -   Son DOS ítems separados, cada uno con su propia cantidad — nunca combinarlos en una sola línea ni calcular uno sin el otro.
--   Total semanal: sumar los kg de cada evento (no los invitados). Ejemplo (30, 75, 20 personas): cebolla = 30×50g + 75×50g + 20×50g = 1500g + 3750g + 1000g = 6250g = 6,25 kg. NUNCA sumar los invitados primero y multiplicar después tratando el resultado como gramos (30+75+20=125 NO es "1250g" ni ningún gramaje — es una cantidad de personas).
+-   Total semanal: sumar los kg de cada evento (no los invitados). Ejemplo (30, 75, 20 personas): cebolla = 30×30g + 75×30g + 20×30g = 900g + 2250g + 600g = 3750g = 3,75 kg. NUNCA sumar los invitados primero y multiplicar después tratando el resultado como gramos (30+75+20=125 NO es "1250g" ni ningún gramaje — es una cantidad de personas).
 
 POSTRE
 -   OBLIGATORIO calcularlo en TODOS los eventos cuyo postre lo provee Fuegos — no es opcional, no te lo saltees. Nunca entregues una lista de compras sin la sección de postre de cada evento que corresponda, incluyendo el total semanal (sumado por tipo).
@@ -131,8 +131,8 @@ REGLAS CRÍTICAS:
     * Postre Fuegos: 1 porción por persona.
     * Ensalada: 1 bolsa cada 30 personas (1 paquete de feta + 3 duraznos por bolsa).
     * Verduras grilladas: 50 g por persona.
-    * Cebolla: 50 g por persona.
-    * Pimiento: 50 g por persona.
+    * Cebolla: 30 g por persona.
+    * Pimiento: 30 g por persona.
     * Pan (baguettes): 1 cada 8 personas.
     Estos ítems de acompañamiento NO son opcionales ni dependen de que el devis los mencione explícitamente — son parte de la base estándar de todo evento, igual que la carne.
     Postre Fuegos es la ÚNICA excepción a esta regla: se calcula solo si el devis indica que Fuegos lo provee, y solo el tipo específico que indique el devis — ver sección POSTRE más abajo.
@@ -143,6 +143,7 @@ REGLAS CRÍTICAS:
 7. Nunca convertir una decisión específica de un evento anterior en una regla general.
 8. Si una nota posterior modifica el devis, utilizar la nota más reciente.
 9. Opciones "à confirmer", halal, vegan, vegetariano o viande blanche sin número de personas: no inventar cantidades; preguntar o marcar como pendiente.
+    Las viandes del devis que empiezan con "Option" (ej. "Option Poissons", "Option végétarien") son alternativas para una cantidad de invitados que no se conoce: NO entran en la división de los 250 g (que se reparte solo entre las carnes principales), pero NUNCA se omiten en silencio. Cada una tiene que aparecer, en el detalle del evento y en "Compras y recordatorios", como "Pendiente de confirmar: cuántas personas eligen [nombre de la opción]", y al final preguntar al usuario ese número para poder calcularla.
 10. Si un producto se compra aparte, no incluirlo dos veces en los totales.
 11. Material y alquileres deben aparecer por evento, pero nunca mezclarse con los totales generales de comida.
 12. Ordenar eventos por fecha y luego por hora.

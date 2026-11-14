@@ -17,7 +17,7 @@ IMPORTANTE: cuando una viande del menú tiene varios nombres separados por "/" (
 - CHIMICHURRI: 1 frasco por evento.
 - CHIMIMAYO: 1 tarro solo si el menú incluye mini burgers o tapas de chorizo.
 - POSTRE (FRUTAS): 60g por persona.
-- VEGETALES (Cebollas y Pimientos): 50 g por persona cada uno (cantidad fija, no depende del tamaño del evento). Cebolla y Pimiento son DOS tareas separadas, cada una con su propia cantidad de 50g/persona (nunca combinarlas en una sola línea ni mostrar la cantidad de una sin la otra).
+- VEGETALES (Cebollas y Pimientos): 30 g por persona cada uno (cantidad fija, no depende del tamaño del evento). Cebolla y Pimiento son DOS tareas separadas, cada una con su propia cantidad de 30g/persona (nunca combinarlas en una sola línea ni mostrar la cantidad de una sin la otra).
 
 3. AJUSTES SEGÚN PERFIL Y MENÚ:
 - PÚBLICO: Si es mixto o mayoritariamente mujeres, redondea las cantidades a la baja. Si es masculino o empresas de construcción/rubros pesados, redondea al alza.
