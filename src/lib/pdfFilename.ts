@@ -18,6 +18,14 @@ export function sanitizeFilenamePart(value: string | null | undefined): string {
 function formatBudgetPdfDate(budgetData: BudgetData): string {
 	const dateToUse = budgetData.clientInfo.eventDate || budgetData.generatedAt;
 
+	// Una fecha "AAAA-MM-DD" se lee tal cual. Pasarla por new Date() la toma
+	// como medianoche UTC y, en husos al oeste de Greenwich (Argentina), el
+	// nombre del archivo quedaba con un día menos.
+	const plain = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateToUse || "");
+	if (plain) {
+		return `${plain[3]}-${plain[2]}-${plain[1]}`;
+	}
+
 	try {
 		const date = new Date(dateToUse);
 
