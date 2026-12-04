@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabaseClient'
-import { CateringOrder, PaymentInfo, PaymentMethod } from '@/types'
+import { CateringOrder, PaymentMethod } from '@/types'
 import { fetchOrders, OrdersFilters } from '@/services/ordersService'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -215,10 +215,6 @@ export const useOrders = (initialFilters?: OrdersFilters) => {
         updatePaymentMethodMutation.mutate({ orderId, paymentMethod })
     }
 
-    const handleUpdatePayment = (orderId: string, updatedPayment: PaymentInfo) => {
-        queryClient.invalidateQueries({ queryKey: ['orders'] })
-    }
-
     const handleUpdateOrder = (orderId: string, updates: Partial<CateringOrder>) => {
         queryClient.invalidateQueries({ queryKey: ['orders'] })
     }
@@ -246,7 +242,6 @@ export const useOrders = (initialFilters?: OrdersFilters) => {
         handleStatusChange,
         handleUpdatePaymentMethod,
         isUpdatingPaymentMethod: updatePaymentMethodMutation.isPending,
-        handleUpdatePayment,
         handleUpdateOrder,
         handleAddInternalNote,  // ✅ Add note to thread
         handleDeleteInternalNote,  // ✅ Delete note from thread

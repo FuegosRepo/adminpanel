@@ -21,6 +21,7 @@ import { getOpsPrompt, getStaff, saveStaff, getAssignments, saveAssignments } fr
 import { exportMiseEnPlacePdf } from './pdfExport'
 import { modelLabel } from '@/lib/ai/pricing'
 import type { MisePlan, StaffMember } from './types'
+import type { SaveResult } from '@/lib/settings/adminSettings'
 
 /**
  * Organización semanal: elegís la semana, entran solos los pedidos
@@ -46,10 +47,17 @@ export function MiseEnPlaceManager() {
     const [assignFor, setAssignFor] = useState<string | null>(null)
     const [usageVersion, setUsageVersion] = useState(0)
 
-    // localStorage solo existe en el navegador: cargar después de montar.
+    // Equipo y asignaciones: en la base (compartidos), con respaldo en el navegador.
     useEffect(() => {
-        setStaff(getStaff())
-        setAssignments(getAssignments())
+        let cancelled = false
+        Promise.all([getStaff(), getAssignments()]).then(([s, a]) => {
+            if (cancelled) return
+            setStaff(s)
+            setAssignments(a)
+        })
+        return () => {
+            cancelled = true
+        }
     }, [])
 
     const { start, end } = useMemo(() => getWeekRange(anchor), [anchor])
@@ -102,6 +110,7 @@ export function MiseEnPlaceManager() {
         setGenerating(true)
         setError(null)
         try {
+            const customPrompt = await getOpsPrompt()
             const response = await fetch('/api/ai/mise-en-place', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -109,7 +118,7 @@ export function MiseEnPlaceManager() {
                     events: includedInputs,
                     weekLabel: label,
                     instructions,
-                    customPrompt: getOpsPrompt(),
+                    customPrompt,
                 }),
             })
             // Si el gateway corta por timeout devuelve HTML, no JSON — detectarlo
@@ -168,15 +177,20 @@ export function MiseEnPlaceManager() {
         })
     }
 
+    // Si no se pudo guardar en ningún lado, avisar (antes fallaba en silencio).
+    const warnIfNotSaved = (result: SaveResult) => {
+        if (result === 'none') toast.error('No se pudo guardar el cambio del equipo.')
+    }
+
     const updateStaff = (next: StaffMember[]) => {
         setStaff(next)
-        saveStaff(next)
+        saveStaff(next).then(warnIfNotSaved)
     }
 
     const saveAssignment = (orderId: string, ids: string[]) => {
         const next = { ...assignments, [orderId]: ids }
         setAssignments(next)
-        saveAssignments(next)
+        saveAssignments(next).then(warnIfNotSaved)
         setAssignFor(null)
     }
 

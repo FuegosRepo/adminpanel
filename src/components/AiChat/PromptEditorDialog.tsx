@@ -17,38 +17,45 @@ import {
 import { SHOPPING_LIST_PROMPT_SEED } from './promptSeed'
 import { CALCULATION_MANUAL_SEED } from './calculationManualSeed'
 import { getStoredPrompt, getStoredManual, savePrompt } from './promptStorage'
+import { saveMessage } from '@/lib/settings/adminSettings'
 
 /**
  * Pantalla donde se edita el prompt + manual que usa de verdad el chat
  * de Asistentes (ver /api/ai/shopping-list). Dos pestañas, igual que
  * ChatGPT: "Instructions" (el prompt) y "Knowledge" (el manual).
  *
- * Persistencia: localStorage de este navegador, no la base de datos
- * (ver promptStorage.ts). Guardar acá SÍ cambia lo que el chat usa en
- * la próxima llamada real a OpenAI.
+ * Persistencia: en la base, compartido entre dispositivos, con respaldo en
+ * el navegador (ver promptStorage.ts). Guardar acá cambia lo que el chat
+ * usa en la próxima llamada a OpenAI.
  */
 export function PromptEditorDialog() {
     const [open, setOpen] = useState(false)
     const [prompt, setPrompt] = useState(SHOPPING_LIST_PROMPT_SEED)
     const [manual, setManual] = useState(CALCULATION_MANUAL_SEED)
+    const [saving, setSaving] = useState(false)
 
-    // Cargar lo guardado recién al abrir (localStorage no existe en el
-    // servidor, así que no se puede leer en el useState inicial).
+    // Cargar lo guardado recién al abrir.
     useEffect(() => {
-        if (open) {
-            setPrompt(getStoredPrompt())
-            setManual(getStoredManual())
+        if (!open) return
+        let cancelled = false
+        Promise.all([getStoredPrompt(), getStoredManual()]).then(([p, m]) => {
+            if (cancelled) return
+            setPrompt(p)
+            setManual(m)
+        })
+        return () => {
+            cancelled = true
         }
     }, [open])
 
-    const handleSave = () => {
-        const ok = savePrompt(prompt, manual)
-        if (ok) {
-            toast.success('Guardado. El chat va a usar este prompt y este manual en el próximo mensaje.')
-        } else {
-            toast.error('No se pudo guardar en este navegador (almacenamiento local no disponible).')
-        }
-        setOpen(false)
+    const handleSave = async () => {
+        setSaving(true)
+        const result = await savePrompt(prompt, manual)
+        setSaving(false)
+        const message = saveMessage(result, 'Prompt y manual')
+        if (message.ok) toast.success(message.text)
+        else toast.error(message.text)
+        if (message.ok) setOpen(false)
     }
 
     const handleRestoreDefaults = () => {
@@ -79,9 +86,8 @@ export function PromptEditorDialog() {
                 <div className="flex items-start gap-2 rounded-md border border-blue-200 bg-blue-50 text-blue-900 px-3 py-2 text-xs">
                     <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                     <p>
-                        Guardar acá sí cambia lo que usa el chat real, pero queda guardado solo en
-                        este navegador (no en la base de datos todavía). Si abrís el panel desde
-                        otra computadora vas a ver el original de nuevo.
+                        Lo que guardes acá cambia lo que usa el chat, y vale para todos los
+                        dispositivos donde abras el panel.
                     </p>
                 </div>
 
@@ -126,9 +132,9 @@ export function PromptEditorDialog() {
                         <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
                             Cancelar
                         </Button>
-                        <Button size="sm" className="gap-1.5" onClick={handleSave}>
+                        <Button size="sm" className="gap-1.5" onClick={handleSave} disabled={saving}>
                             <Save className="h-3.5 w-3.5" />
-                            Guardar
+                            {saving ? 'Guardando…' : 'Guardar'}
                         </Button>
                     </div>
                 </DialogFooter>

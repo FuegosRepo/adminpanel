@@ -2,9 +2,9 @@
 
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Sparkles, AlertTriangle, Mail } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { ContextChips, mockGmailThreadCount, type ContextItem } from '@/components/AiChat/ContextChips'
+import { ContextChips, type ContextItem } from '@/components/AiChat/ContextChips'
 import { ChatPanel, type ChatPanelEvent } from '@/components/AiChat/ChatPanel'
 import { EventSelector } from '@/components/AiChat/EventSelector'
 import { PromptEditorDialog } from '@/components/AiChat/PromptEditorDialog'
@@ -19,7 +19,6 @@ function orderToContextItem(order: CateringOrder): ContextItem {
         icon: order.contact.eventType?.toLowerCase().includes('mariage') ? '🎉' : '🎂',
         label: order.contact.name || 'Sin nombre',
         sublabel: `${order.contact.eventDate || 'Sin fecha'} · ${order.contact.guestCount || 0} invitados`,
-        gmailThreadCount: mockGmailThreadCount(order.id),
     }
 }
 
@@ -43,13 +42,9 @@ function orderToChatPanelEvent(order: CateringOrder, menu: BudgetMenuSection | u
 }
 
 /**
- * Vista previa de diseño de la pestaña "Asistentes" (Fase 2 del plan,
- * bloqueada por créditos de OpenAI y decisiones de Gmail/Assistants).
- *
- * No está en el sidebar a propósito: es solo para revisar la interfaz.
- * El selector de eventos lee pedidos aprobados reales (mismo hook que la
- * Calculadora, solo lectura). Los hilos de Gmail son un número simulado
- * por pedido — todavía no hay conexión real a Gmail.
+ * Asistente de lista de compras. El selector lee pedidos aprobados reales y
+ * el chat manda prompt, manual de cálculos y devis de los eventos elegidos a
+ * OpenAI. La ruta se renombra en el lanzamiento (Etapa 7 del plan).
  */
 export default function AsistentesPreviewPage() {
     // Se guardan los pedidos completos (no solo el resumen para mostrar en
@@ -77,20 +72,6 @@ export default function AsistentesPreviewPage() {
 
     return (
         <div className="w-full max-w-[1100px] mx-auto p-4 md:p-6 space-y-4">
-            <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 px-4 py-3 text-sm">
-                <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
-                <div>
-                    <p className="font-medium">El chat ya llama a OpenAI de verdad — sin Gmail todavía</p>
-                    <p className="text-amber-800/90">
-                        La lista de eventos es real, y el chat manda el prompt, el manual de
-                        cálculos y el devis del evento elegido a la API de OpenAI. Si la cuenta
-                        no tiene crédito cargado, vas a ver el error real de OpenAI en el chat,
-                        no un mensaje de vista previa. Los hilos de Gmail que se muestran por
-                        pedido siguen siendo un número de ejemplo, esa parte no está conectada.
-                    </p>
-                </div>
-            </div>
-
             <div className="grid md:grid-cols-[300px_1fr] gap-4 md:h-[640px]">
                 <EventSelector
                     onAddToContext={handleAddToContext}
@@ -109,10 +90,6 @@ export default function AsistentesPreviewPage() {
                                 <PromptEditorDialog />
                             </div>
                         </div>
-                        <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                            <Mail className="h-3.5 w-3.5" />
-                            Contexto combinado: pedidos de la web + hilos de Gmail vinculados
-                        </p>
                         <div className="max-h-32 overflow-y-auto">
                             <ContextChips items={contextItems} onRemove={handleRemove} />
                         </div>

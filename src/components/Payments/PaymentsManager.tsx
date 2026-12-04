@@ -38,7 +38,7 @@ export function PaymentsManager() {
     const [savingManual, setSavingManual] = useState(false)
 
     const allRows = useMemo(
-        () => orders.map((order) => buildRowModel(order, undefined, localLinks[order.id])),
+        () => orders.map((order) => buildRowModel(order, localLinks[order.id])),
         [orders, localLinks]
     )
 
@@ -74,13 +74,16 @@ export function PaymentsManager() {
                 return
             }
 
+            // El monto real del link es el que confirma el servidor.
+            const charged: number = typeof data.amount === 'number' ? data.amount : amount
+
             // El link en sí es real (Stripe lo creó). No hay una fila "pendiente"
             // en la base todavía (ver el comentario arriba del componente), así
             // que esto es solo para que la pantalla muestre algo mientras tanto.
             const link: StripeLink = {
                 id: `local-${row.order.id}-${Date.now()}`,
                 purpose,
-                amount,
+                amount: charged,
                 status: 'pending',
                 createdAt: new Date().toISOString(),
             }
@@ -88,8 +91,12 @@ export function PaymentsManager() {
             setLinkDialog(null)
             setExpandedId(row.order.id)
 
+            const label = purpose === 'deposit' ? 'adelanto' : purpose === 'balance' ? 'saldo' : 'cobro'
             if (data.emailSent) {
-                toast.success(`Link de ${purpose === 'deposit' ? 'adelanto' : 'saldo'} por ${formatEUR(amount)} generado y enviado por email.`)
+                toast.success(
+                    `Link de ${label} por ${formatEUR(charged)} enviado por email` +
+                        (data.pdfAttached ? ', con el devis adjunto.' : '. El pedido no tiene PDF generado: salió sin adjunto.')
+                )
             } else {
                 toast.warning(`Link generado, pero el email no se pudo enviar. Copiá el link a mano: ${data.checkoutUrl}`)
             }

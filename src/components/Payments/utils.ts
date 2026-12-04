@@ -1,5 +1,6 @@
-import type { CateringOrder, PaymentRecord } from '@/types'
+import type { CateringOrder } from '@/types'
 import { DEPOSIT_PCT } from '@/config/payments'
+import { resolveOrderTotal } from '@/lib/payments/budgetTotal'
 import type { PaymentRowModel, PaymentState, StripeLink } from './types'
 
 /**
@@ -23,38 +24,6 @@ export function depositFor(total: number, pct: number = DEPOSIT_PCT): number {
     return roundMoney(total * pct)
 }
 
-/**
- * Hash chico y determinístico por id, para que los datos de ejemplo
- * (links de Stripe simulados) sean estables entre renders y entre
- * servidor/cliente. Mismo criterio que mockGmailThreadCount.
- */
-function hashId(id: string): number {
-    let hash = 0
-    for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0
-    return hash
-}
-
-/**
- * Links de Stripe simulados. Vista previa: no hay Stripe conectado, así
- * que cada pedido recibe 0, 1 o 2 links de ejemplo según su id.
- */
-export function mockStripeLinks(order: CateringOrder, total: number): StripeLink[] {
-    const h = hashId(order.id)
-    const variant = h % 4
-    const base = order.createdAt || new Date().toISOString()
-    if (variant === 0) return []
-    if (variant === 1) {
-        return [{ id: `${order.id}-dep`, purpose: 'deposit', amount: depositFor(total), status: 'pending', createdAt: base }]
-    }
-    if (variant === 2) {
-        return [{ id: `${order.id}-dep`, purpose: 'deposit', amount: depositFor(total), status: 'paid', createdAt: base }]
-    }
-    return [
-        { id: `${order.id}-dep`, purpose: 'deposit', amount: depositFor(total), status: 'paid', createdAt: base },
-        { id: `${order.id}-bal`, purpose: 'balance', amount: roundMoney(total - depositFor(total)), status: 'expired', createdAt: base },
-    ]
-}
-
 function stateFor(total: number, paid: number): PaymentState {
     if (total > 0 && paid >= total) return 'completed'
     if (paid > 0) return 'partial'
@@ -62,25 +31,26 @@ function stateFor(total: number, paid: number): PaymentState {
 }
 
 /**
- * Arma el modelo de una fila: lo que ya está en el JSONB `payment` del
- * pedido + los registros y links agregados en esta sesión (vista previa,
- * en memoria) + los links simulados.
+ * Arma el modelo de una fila.
+ *
+ * - Total: el del presupuesto aprobado (resolveOrderTotal), igual que las
+ *   rutas de cobro del servidor.
+ * - Cobrado: solo lo registrado de verdad en el pedido (`payment.paymentHistory`).
+ *   Los pagos por Stripe entran ahí cuando el webhook confirma el pago.
+ * - Links: los enviados en esta sesión, para mostrar que hay uno esperando
+ *   pago. No cuentan como cobrado.
+ *
+ * Antes había links de Stripe simulados que marcaban adelantos como pagados
+ * sin que nadie hubiera pagado; se sacaron.
  */
-export function buildRowModel(
-    order: CateringOrder,
-    localRecords: PaymentRecord[] = [],
-    localLinks: StripeLink[] = []
-): PaymentRowModel {
-    const total = order.payment?.totalAmount || order.estimatedPrice || 0
-    const history = [...(order.payment?.paymentHistory || []), ...localRecords]
-
-    const stripeLinks = [...mockStripeLinks(order, total), ...localLinks]
-    // Un link pagado de Stripe cuenta como cobro aunque no esté todavía en el historial.
-    const paidViaLinks = stripeLinks
-        .filter((l) => l.status === 'paid')
-        .reduce((sum, l) => sum + l.amount, 0)
-
-    const paid = roundMoney(history.reduce((sum, r) => sum + r.amount, 0) + paidViaLinks)
+export function buildRowModel(order: CateringOrder, localLinks: StripeLink[] = []): PaymentRowModel {
+    const total = resolveOrderTotal({
+        budgetTotalTTC: order.budgetTotalTTC,
+        paymentTotal: order.payment?.totalAmount,
+        estimatedPrice: order.estimatedPrice,
+    })
+    const history = order.payment?.paymentHistory || []
+    const paid = roundMoney(history.reduce((sum, r) => sum + (Number(r.amount) || 0), 0))
     const pending = roundMoney(Math.max(0, total - paid))
 
     return {
@@ -90,9 +60,9 @@ export function buildRowModel(
         pending,
         state: stateFor(total, paid),
         history,
-        stripeLinks,
-        hasDepositPaid: stripeLinks.some((l) => l.purpose === 'deposit' && l.status === 'paid') || paid > 0,
-        hasPendingLink: stripeLinks.some((l) => l.status === 'pending'),
+        stripeLinks: localLinks,
+        hasDepositPaid: paid > 0,
+        hasPendingLink: localLinks.some((l) => l.status === 'pending'),
     }
 }
 

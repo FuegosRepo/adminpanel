@@ -8,7 +8,6 @@ import {
 	Sparkles,
 	ClipboardList,
 	CreditCard,
-	DollarSign,
 	BarChart3,
 	Calendar,
 	FileText,
@@ -44,8 +43,8 @@ const groups = [
 	{
 		label: "Cobros",
 		links: [
-			{ href: "/payments", label: "Pagos", icon: DollarSign },
-			{ href: "/pagos-preview", label: "Cobros Stripe", icon: CreditCard },
+			// Una sola pantalla de cobros (adelanto, saldo y cobros manuales).
+			{ href: "/payments", label: "Cobros", icon: CreditCard },
 		],
 	},
 	{

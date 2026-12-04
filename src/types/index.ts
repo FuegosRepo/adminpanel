@@ -58,6 +58,8 @@ export interface CateringOrder {
   payment?: PaymentInfo
   paymentMethod?: PaymentMethod | null
   hasBudget?: boolean
+  /** Total TTC del presupuesto que manda (aprobado de versión más alta). Solo en fetchApprovedOrders. */
+  budgetTotalTTC?: number
 }
 
 // ✅ Individual note in the thread

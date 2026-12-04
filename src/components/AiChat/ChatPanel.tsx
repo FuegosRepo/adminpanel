@@ -176,14 +176,15 @@ export function ChatPanel({ events, onUsageLogged }: ChatPanelProps) {
                 .filter((m) => m.id !== 'intro' && !m.isError)
                 .map((m) => ({ role: m.role, content: m.text }))
 
+            const [customPrompt, customManual] = await Promise.all([getStoredPrompt(), getStoredManual()])
             const response = await fetch('/api/ai/shopping-list', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     messages: conversationHistory,
                     events,
-                    customPrompt: getStoredPrompt(),
-                    customManual: getStoredManual(),
+                    customPrompt,
+                    customManual,
                 }),
             })
 

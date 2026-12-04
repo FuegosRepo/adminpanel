@@ -3,7 +3,8 @@ import Stripe from 'stripe'
 import { createClient } from '@/utils/supabase/server'
 import { sendEmail } from '@/lib/emails/service'
 import { BaseLayout } from '@/lib/emails/templates/BaseLayout'
-import { computePaymentState, resolveAmount, type StripePurpose } from '@/lib/payments/sync'
+import { computePaymentState, fetchBudgetSummary, resolveAmount, type StripePurpose } from '@/lib/payments/sync'
+import { budgetPdfAttachment } from '@/lib/pdf/budgetPdfStorage'
 import { STRIPE_LINK_EXPIRY_HOURS } from '@/config/payments'
 
 /**
@@ -52,7 +53,9 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: 'El pedido no tiene email de contacto' }, { status: 400 })
         }
 
-        const state = computePaymentState(order)
+        // Total del presupuesto aprobado (no el estimado del pedido) y su PDF.
+        const budget = await fetchBudgetSummary(supabase, order.id)
+        const state = computePaymentState(order, budget)
         const amount = resolveAmount(purpose, state, customAmount)
 
         if (amount === null) {
@@ -97,7 +100,12 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: 'Stripe no devolvió una URL de pago' }, { status: 502 })
         }
 
+        // El devis va adjunto al mail del link (pedido del cliente: "Enviar
+        // restante" con el PDF). Si no hay PDF generado, el mail sale sin adjunto.
+        const pdfAttachment = await budgetPdfAttachment(supabase, budget.pdfUrl)
+
         const purposeLabelFr = purpose === 'deposit' ? "l'acompte" : purpose === 'balance' ? 'le solde' : 'le paiement'
+        const attachmentLine = pdfAttachment ? '<p>Vous trouverez votre devis en pièce jointe.</p>' : ''
         const emailContent = `
       <h2>Bonjour ${order.name || ''},</h2>
       <p>Voici votre lien sécurisé pour régler ${purposeLabelFr} de votre événement, d'un montant de <strong>€${amount.toFixed(2)}</strong>.</p>
@@ -108,6 +116,7 @@ export async function POST(request: NextRequest) {
       </div>
       <p>Vous pouvez régler par carte, Apple Pay ou Google Pay. Ce lien expire dans ${STRIPE_LINK_EXPIRY_HOURS} h.</p>
       <p>Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur : <br/> <a href="${session.url}">${session.url}</a></p>
+      ${attachmentLine}
       <p>Merci pour votre confiance !</p>
     `
         const headerUrl = process.env.EMAIL_HEADER_IMAGE_URL
@@ -120,6 +129,7 @@ export async function POST(request: NextRequest) {
                     ? `Acompte pour votre événement du ${eventDateLabel} — Fuegos d'Azur`
                     : `Solde de votre événement du ${eventDateLabel} — Fuegos d'Azur`,
             html: finalHtml,
+            attachments: pdfAttachment ? [pdfAttachment] : [],
             tags: [
                 { name: 'category', value: 'payment_link' },
                 { name: 'order_id', value: order.id },
@@ -137,6 +147,7 @@ export async function POST(request: NextRequest) {
             checkoutUrl: session.url,
             amount,
             emailSent: emailResult.success,
+            pdfAttached: !!pdfAttachment,
         })
     } catch (error) {
         console.error('Error creando checkout de Stripe:', error)

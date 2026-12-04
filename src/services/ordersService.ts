@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabaseClient'
 import { CateringOrder, PaymentMethod } from '@/types'
 import { sanitizeSearchTerm, getPaginationRange } from '@/utils/queryHelpers'
+import { BUDGET_SUMMARY_SELECT, summarizeBudgets } from '@/lib/payments/budgetTotal'
 
 export type OrdersFilters = {
     status?: string
@@ -157,18 +158,23 @@ function mapRowToOrder(row: any): CateringOrder {
         internalNotes: parseInternalNotes(row.internal_note),
         payment: row.payment,
         paymentMethod: (row.payment_method as PaymentMethod) || null,
-        hasBudget: row.budgets && row.budgets.length > 0
+        hasBudget: row.budgets && row.budgets.length > 0,
+        // Solo viene cuando el select pide BUDGET_SUMMARY_SELECT (fetchApprovedOrders).
+        budgetTotalTTC: summarizeBudgets(row.budgets).totalTTC ?? undefined
     }
 }
 
 /**
  * Fetch all approved orders (status = 'approved'), no pagination.
  * Used by Calculator, Reminders, Reports, Payments.
+ *
+ * Trae también el resumen del presupuesto (total TTC) para que Cobros
+ * calcule sobre el presupuesto aprobado y no sobre el estimado del pedido.
  */
 export const fetchApprovedOrders = async (): Promise<CateringOrder[]> => {
     const { data, error } = await supabase
         .from('catering_orders')
-        .select('*, budgets(id)')
+        .select(`*, budgets(id, ${BUDGET_SUMMARY_SELECT})`)
         .eq('status', 'approved')
         .order('event_date', { ascending: true })
 

@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { OPS_PROMPT_SEED } from '../opsPromptSeed'
 import { getOpsPrompt, saveOpsPrompt } from '../storage'
+import { saveMessage } from '@/lib/settings/adminSettings'
 
 /** Edición del prompt de operaciones. Mismo mecanismo que el de compras, con su propia clave. */
 export function OpsPromptDialog() {
@@ -15,13 +16,24 @@ export function OpsPromptDialog() {
     const [prompt, setPrompt] = useState(OPS_PROMPT_SEED)
 
     useEffect(() => {
-        if (open) setPrompt(getOpsPrompt())
+        if (!open) return
+        let cancelled = false
+        getOpsPrompt().then((p) => {
+            if (!cancelled) setPrompt(p)
+        })
+        return () => {
+            cancelled = true
+        }
     }, [open])
 
-    const handleSave = () => {
-        if (saveOpsPrompt(prompt)) toast.success('Guardado. La próxima generación usa este prompt.')
-        else toast.error('No se pudo guardar en este navegador.')
-        setOpen(false)
+    const handleSave = async () => {
+        const message = saveMessage(await saveOpsPrompt(prompt), 'Prompt')
+        if (message.ok) {
+            toast.success(message.text)
+            setOpen(false)
+        } else {
+            toast.error(message.text)
+        }
     }
 
     return (
