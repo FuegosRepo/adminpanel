@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
 	List,
+	LayoutList,
 	Mail,
 	Bot,
 	Sparkles,
@@ -36,6 +37,7 @@ const groups = [
 	{
 		label: "Gestión",
 		links: [
+			{ href: "/gestion", label: "Gestión (nueva)", icon: LayoutList },
 			{ href: "/orders", label: "Pedidos", icon: List },
 			{ href: "/budgets", label: "Presupuestos", icon: FileText },
 			{ href: "/calendar", label: "Calendario", icon: Calendar },

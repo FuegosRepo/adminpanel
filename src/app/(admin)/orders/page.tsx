@@ -11,7 +11,8 @@ import ExternalBudgetsList from '@/components/ExternalBudgets/ExternalBudgetsLis
 import { CateringOrder, EmailTemplate, FilterOptions } from '@/types'
 import { useOrders } from '@/hooks/useOrders'
 import { useSameDayCounts } from '@/hooks/useSameDayCounts'
-import { supabase } from '@/lib/supabaseClient'
+import { deleteOrderWithBudgets } from '@/services/ordersService'
+import { invalidateOrderData } from '@/lib/queryKeys'
 
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
@@ -113,33 +114,9 @@ export default function OrdersPage() {
 
     const handleDelete = async (orderId: string) => {
         try {
-            const { data: relatedBudgets } = await supabase
-                .from('budgets')
-                .select('id')
-                .eq('order_id', orderId)
-
-            const { error: orderError } = await supabase
-                .from('catering_orders')
-                .delete()
-                .eq('id', orderId)
-
-            if (orderError) throw orderError
-
-            if (relatedBudgets && relatedBudgets.length > 0) {
-                const budgetIds = relatedBudgets.map(b => b.id)
-                const { error: budgetError } = await supabase
-                    .from('budgets')
-                    .delete()
-                    .in('id', budgetIds)
-                if (budgetError) {
-                    console.warn('⚠️ Failed to delete related budgets:', budgetError)
-                } else {
-                    console.log(`✅ Deleted ${budgetIds.length} related budget(s)`)
-                }
-            }
+            await deleteOrderWithBudgets(orderId)
             toast.success('Pedido eliminado correctamente')
-            queryClient.invalidateQueries({ queryKey: ['orders'] })
-            queryClient.invalidateQueries({ queryKey: ['budgets'] })
+            invalidateOrderData(queryClient)
         } catch (error) {
             console.error('Error deleting order:', error)
             toast.error('Error al eliminar el pedido')

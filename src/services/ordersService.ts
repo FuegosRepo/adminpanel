@@ -129,8 +129,9 @@ export const fetchOrders = async ({
     }
 }
 
+/** Fila de catering_orders → CateringOrder. La usa también la pestaña Gestión. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function mapRowToOrder(row: any): CateringOrder {
+export function mapRowToOrder(row: any): CateringOrder {
     return {
         id: row.id,
         contact: {
@@ -300,4 +301,23 @@ export const fetchOrdersWithEvents = async (): Promise<CateringOrder[]> => {
 
     if (error) throw error
     return (data || []).map(mapRowToOrder)
+}
+
+/**
+ * Borra un pedido y sus presupuestos (los presupuestos se borran después:
+ * si falla, queda avisado en consola como antes). Lo usan Pedidos y Gestión.
+ */
+export const deleteOrderWithBudgets = async (orderId: string): Promise<void> => {
+    const { data: relatedBudgets } = await supabase.from('budgets').select('id').eq('order_id', orderId)
+
+    const { error: orderError } = await supabase.from('catering_orders').delete().eq('id', orderId)
+    if (orderError) throw orderError
+
+    if (relatedBudgets && relatedBudgets.length > 0) {
+        const { error: budgetError } = await supabase
+            .from('budgets')
+            .delete()
+            .in('id', relatedBudgets.map((b) => b.id))
+        if (budgetError) console.warn('Failed to delete related budgets:', budgetError)
+    }
 }
