@@ -37,7 +37,10 @@ export function renderBudgetDocument(
 	return (
 		<DevisStandardDocument
 			budgetData={budgetData}
-			assets={{ logo: `${base}/pdf/logo-icon.png` }}
+			assets={{
+				logo: `${base}/pdf/logo-icon.png`,
+				waves: `${base}/pdf/waves.png`,
+			}}
 		/>
 	);
 }

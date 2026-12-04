@@ -6,8 +6,6 @@ import {
 	View,
 	Image,
 	StyleSheet,
-	Svg,
-	Path,
 } from "@react-pdf/renderer";
 import type { BudgetData } from "../types/budget";
 import { groupMeatsByCategory, MEAT_CATEGORIES } from "../meatMapping";
@@ -36,6 +34,8 @@ import { DEVIS_COLORS as C, DEVIS_FONTS as F } from "./devisTheme";
 export interface DevisAssets {
 	/** Ícono oficial (llama y olas), PNG con fondo transparente. */
 	logo: string;
+	/** Olas azules dibujadas a mano (las de la web de casamientos), PNG transparente. */
+	waves: string;
 }
 
 const MARGIN_X = 48; // 64 px del modelo
@@ -117,6 +117,8 @@ const s = StyleSheet.create({
 		alignItems: "center",
 	},
 	footerText: { fontSize: 7.5, color: C.gris, width: 90 },
+	// Proporción de la imagen: 400 × 104.
+	footerWaves: { width: 58, height: 15 },
 	footerRight: { fontSize: 7.5, color: C.gris, width: 90, textAlign: "right" },
 
 	// Portada (página 1)
@@ -344,18 +346,6 @@ const s = StyleSheet.create({
 // PIEZAS
 // ============================================================================
 
-function Waves({ width = 60 }: { width?: number }) {
-	const wave = (y: number) =>
-		`M0 ${y} Q 7.5 ${y - 2.5} 15 ${y} T 30 ${y} T 45 ${y} T 60 ${y}`;
-	return (
-		<Svg width={width} height={11} viewBox="0 0 60 11">
-			{[3, 6, 9].map((y) => (
-				<Path key={y} d={wave(y)} stroke={C.azul} strokeWidth={1} fill="none" />
-			))}
-		</Svg>
-	);
-}
-
 function RunningHeader({ text }: { text: string }) {
 	return (
 		<View
@@ -376,11 +366,11 @@ function RunningHeader({ text }: { text: string }) {
 	);
 }
 
-function Footer() {
+function Footer({ waves }: { waves: string }) {
 	return (
 		<View fixed style={s.footer}>
 			<Text style={s.footerText}>Fuegos d’Azur SAS</Text>
-			<Waves />
+			<Image src={waves} style={s.footerWaves} />
 			<Text
 				style={s.footerRight}
 				render={({ pageNumber, totalPages }) => `Page ${pageNumber}/${totalPages}`}
@@ -540,7 +530,7 @@ export function DevisStandardDocument({ budgetData, assets }: DevisStandardDocum
 		>
 			<Page size="A4" style={s.page}>
 				<RunningHeader text={runningHeader(clientInfo, date)} />
-				<Footer />
+				<Footer waves={assets.waves} />
 
 				{/* Portada */}
 				<View style={s.cover}>
