@@ -9,6 +9,8 @@ import { PROPOSAL_FIELDS, isProposalField, normalizeProposedValue } from '@/lib/
 export interface ChangeProposal {
     id: string
     orderId: string
+    orderName: string | null
+    orderDate: string | null
     field: string
     fieldLabel: string
     currentValue: string | null
@@ -27,13 +29,14 @@ interface ProposalRow {
     source_quote: string | null
     source_link: string | null
     created_at: string
+    catering_orders?: { name: string | null; event_date: string | null } | null
 }
 
 /** Todas las pendientes (son pocas). Si la tabla no existe todavía, lista vacía. */
 export async function fetchPendingProposals(): Promise<ChangeProposal[]> {
     const { data, error } = await supabase
         .from('change_proposals')
-        .select('id, order_id, field, current_value, proposed_value, source_quote, source_link, created_at')
+        .select('id, order_id, field, current_value, proposed_value, source_quote, source_link, created_at, catering_orders(name, event_date)')
         .eq('status', 'pending')
         .order('created_at', { ascending: true })
     if (error) {
@@ -41,9 +44,11 @@ export async function fetchPendingProposals(): Promise<ChangeProposal[]> {
         if (error.code === '42P01' || error.code === 'PGRST205') return []
         throw error
     }
-    return (data as ProposalRow[]).map((r) => ({
+    return (data as unknown as ProposalRow[]).map((r) => ({
         id: r.id,
         orderId: r.order_id,
+        orderName: r.catering_orders?.name ?? null,
+        orderDate: r.catering_orders?.event_date ?? null,
         field: r.field,
         fieldLabel: isProposalField(r.field) ? PROPOSAL_FIELDS[r.field].label : r.field,
         currentValue: r.current_value,

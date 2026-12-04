@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
 	List,
 	Mail,
+	Bot,
 	Sparkles,
 	ClipboardList,
 	CreditCard,
@@ -58,6 +59,7 @@ const groups = [
 		label: "Herramientas",
 		links: [
 			{ href: "/templates-preview", label: "Plantillas", icon: Mail },
+			{ href: "/conector-claude", label: "Conector Claude", icon: Bot },
 			{ href: "/reports", label: "Reportes", icon: BarChart3 },
 		],
 	},
