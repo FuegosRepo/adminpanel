@@ -4,12 +4,14 @@ import { useState, useEffect, memo, Fragment } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { CateringOrder, EmailTemplate, PaymentMethod } from '@/types'
 import { differenceInDays } from 'date-fns'
-import { Mail, Eye, ChevronDown, ChevronUp, Clock, Trash2, FileText, StickyNote } from 'lucide-react'
+import { Mail, Eye, ChevronDown, ChevronUp, Clock, Trash2, FileText, StickyNote, Sparkles, FolderOpen } from 'lucide-react'
 import { supabase } from '@/lib/supabaseClient'
 import { RELANCE_TEMPLATE_ID } from '@/lib/emails/templates/presets'
 import { formatLocalDate } from '@/utils/dateUtils'
 import { ProductListResolver } from '@/components/admin/ProductListResolver'
 import { SameDayOrdersAlert } from '@/components/OrderDetails/SameDayOrdersAlert'
+import { ProposalsBanner } from './ProposalsBanner'
+import { useChangeProposals } from '@/hooks/useChangeProposals'
 import ConfirmationModal from '@/components/common/ConfirmationModal'
 import PaymentMethodSelector from '@/components/common/PaymentMethodSelector'
 import InternalNoteModal from '@/components/InternalNoteModal/InternalNoteModal'
@@ -71,6 +73,8 @@ const OrderCard = ({
   const queryClient = useQueryClient()
   const [mounted, setMounted] = useState(false)
   const [isExpanded, setIsExpanded] = useState(false)
+  // Cambios que propuso Claude desde mails (consulta compartida entre filas).
+  const pendingProposals = useChangeProposals().forOrder(order.id).length
   const [relanceModalOpen, setRelanceModalOpen] = useState(false)
   const [lastRelanceDate, setLastRelanceDate] = useState<string | null>(null)
   const [relanceCount, setRelanceCount] = useState(0)
@@ -239,6 +243,20 @@ const OrderCard = ({
         {/* Actions */}
         <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center justify-end gap-1">
+            {pendingProposals > 0 && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 relative text-violet-600"
+                onClick={(e) => { e.stopPropagation(); setIsExpanded(true) }}
+                title={`Claude propone ${pendingProposals} cambio(s) desde mails`}
+              >
+                <Sparkles className="h-4 w-4" />
+                <span className="absolute -top-1 -right-1 bg-violet-600 text-white text-[10px] rounded-full h-4 w-4 flex items-center justify-center font-bold">
+                  {pendingProposals}
+                </span>
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="icon"
@@ -284,6 +302,21 @@ const OrderCard = ({
             <div className="p-4 sm:p-6 lg:pl-16 space-y-6">
 
               <SameDayOrdersAlert eventDate={order.contact.eventDate} excludeOrderId={order.id} />
+
+              {/* Cambios propuestos por Claude desde mails: se aplican solo si se aceptan */}
+              <ProposalsBanner orderId={order.id} />
+
+              {order.driveFolderUrl && (
+                <a
+                  href={order.driveFolderUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+                >
+                  <FolderOpen className="h-4 w-4" />
+                  Carpeta del evento en Drive
+                </a>
+              )}
 
               {/* Menu Details & Action Bar side-by-side */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

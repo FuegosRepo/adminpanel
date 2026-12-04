@@ -60,12 +60,18 @@ export interface CateringOrder {
   hasBudget?: boolean
   /** Total TTC del presupuesto que manda (aprobado de versión más alta). Solo en fetchApprovedOrders. */
   budgetTotalTTC?: number
+  /** Carpeta de Google Drive del evento (la guarda el conector de Claude). */
+  driveFolderUrl?: string | null
 }
 
 // ✅ Individual note in the thread
 export interface InternalNote {
   text: string
   createdAt: string
+  /** "claude" si la cargó el conector de Claude; ausente si se escribió en el panel. */
+  source?: 'claude'
+  /** De dónde salió, ej. "Mail del 12/08 — Re: Anniversaire". */
+  sourceRef?: string
 }
 
 export interface EmailTemplate {

@@ -67,6 +67,12 @@ npx vitest run src/lib/payments  # Run one folder
 ### Admin settings (`src/lib/settings/adminSettings.ts`)
 - Assistant prompts, staff and assignments are stored in the `admin_settings` table (key → JSON), with a localStorage copy. If the table does not exist, it falls back to localStorage.
 
+### Claude connector (`src/app/api/mcp/`, `src/lib/agentApi/`)
+- MCP server (mcp-handler, stateless Streamable HTTP) that the client adds to Claude Team as a custom connector. 7 tools: read (buscar_cliente, ver_evento, eventos_de_la_semana, eventos_sin_carpeta), additive writes (agregar_nota, guardar_link_carpeta) and proponer_cambio, which only creates a pending row in `change_proposals` that a person accepts in the order row (`ProposalsBanner`). There is no tool to approve budgets, change prices, send email, charge or delete — keep it that way: Claude reads third-party emails in the same conversation.
+- Auth: OAuth with WorkOS AuthKit (`lib/agentApi/auth.ts`): JWT verified against AuthKit JWKS, issuer, audience = `MCP_RESOURCE_URL`, and the user must be in `MCP_ALLOWED_SUBJECTS` (empty = nobody). `/.well-known/oauth-protected-resource` serves the metadata.
+- Env vars: `WORKOS_AUTHKIT_DOMAIN`, `MCP_RESOURCE_URL` (exact public URL of /api/mcp), `MCP_ALLOWED_SUBJECTS`, `SUPABASE_SERVICE_ROLE_KEY`; `MCP_DEV_TOKEN` for local testing only (ignored in production).
+- Every write is logged in `agent_actions`. Migration: `database/2026-12-05_conector_claude.sql`.
+
 ### Key utilities
 - `src/lib/pdf/` — devis PDF (react-pdf) and helpers
 - `src/lib/emails/` — Email service (Resend), types, and templates

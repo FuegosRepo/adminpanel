@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabaseClient'
-import { CateringOrder, PaymentMethod } from '@/types'
+import { CateringOrder, InternalNote, PaymentMethod } from '@/types'
 import { sanitizeSearchTerm, getPaginationRange } from '@/utils/queryHelpers'
 import { BUDGET_SUMMARY_SELECT, summarizeBudgets } from '@/lib/payments/budgetTotal'
 
@@ -30,7 +30,7 @@ export type OrdersResponse = {
  * @param rawData - Raw internal_note data from database
  * @returns Normalized array of notes or undefined
  */
-function parseInternalNotes(rawData: unknown): { text: string; createdAt: string }[] | undefined {
+function parseInternalNotes(rawData: unknown): InternalNote[] | undefined {
     if (!rawData) return undefined
 
     let data: unknown = rawData
@@ -47,9 +47,11 @@ function parseInternalNotes(rawData: unknown): { text: string; createdAt: string
 
     // If it's an array (new format)
     if (Array.isArray(data)) {
-        return data.map((note: { text?: string; createdAt?: string; created_at?: string }) => ({
+        return data.map((note: { text?: string; createdAt?: string; created_at?: string; source?: string; sourceRef?: string }) => ({
             text: note.text || '',
-            createdAt: note.createdAt || note.created_at || new Date().toISOString()
+            createdAt: note.createdAt || note.created_at || new Date().toISOString(),
+            // Origen de las notas que carga el conector de Claude.
+            ...(note.source === 'claude' ? { source: 'claude' as const, sourceRef: note.sourceRef } : {})
         }))
     }
 
@@ -160,7 +162,8 @@ function mapRowToOrder(row: any): CateringOrder {
         paymentMethod: (row.payment_method as PaymentMethod) || null,
         hasBudget: row.budgets && row.budgets.length > 0,
         // Solo viene cuando el select pide BUDGET_SUMMARY_SELECT (fetchApprovedOrders).
-        budgetTotalTTC: summarizeBudgets(row.budgets).totalTTC ?? undefined
+        budgetTotalTTC: summarizeBudgets(row.budgets).totalTTC ?? undefined,
+        driveFolderUrl: row.drive_folder_url ?? null
     }
 }
 

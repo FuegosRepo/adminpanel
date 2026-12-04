@@ -40,9 +40,14 @@ export async function proxy(request: NextRequest) {
 	// Se protegen con su propia verificación de firma adentro de la ruta,
 	// no con el login. Sin esto, Stripe nunca llegaría a /webhook — es lo
 	// que probablemente le pasaba también al webhook de Systempay.
+	// El conector de Claude (/api/mcp) tampoco tiene sesión de Supabase: se
+	// autentica con su propio token de WorkOS dentro de la ruta, y sin token
+	// válido responde 401 (no redirige al login, que Claude no podría seguir).
+	// Su metadata (/.well-known/oauth-protected-resource) ya pasa como estático.
 	const isPublicApi =
 		request.nextUrl.pathname.startsWith("/api/auth") ||
-		request.nextUrl.pathname === "/api/payments/stripe/webhook";
+		request.nextUrl.pathname === "/api/payments/stripe/webhook" ||
+		request.nextUrl.pathname === "/api/mcp";
 	// El cliente que paga no tiene sesión de admin: la pantalla a la que
 	// Stripe lo devuelve tiene que ser pública, si no el proxy lo manda a /login.
 	const isPublicPaymentResult = request.nextUrl.pathname.startsWith("/payments/success") ||

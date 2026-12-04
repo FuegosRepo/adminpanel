@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { X, StickyNote, Calendar, Plus, Trash2 } from 'lucide-react'
+import { X, StickyNote, Calendar, Plus, Trash2, Sparkles } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import styles from './InternalNoteModal.module.css'
@@ -10,6 +10,8 @@ import styles from './InternalNoteModal.module.css'
 interface InternalNote {
     text: string
     createdAt: string
+    source?: 'claude'
+    sourceRef?: string
 }
 
 interface InternalNoteModalProps {
@@ -174,6 +176,15 @@ export default function InternalNoteModal({
                                     <div className={styles.noteDate}>
                                         <Calendar size={12} />
                                         <span>{formatDate(note.createdAt)}</span>
+                                        {note.source === 'claude' && (
+                                            <span
+                                                className="ml-2 inline-flex items-center gap-1 rounded-full bg-violet-100 text-violet-800 px-2 py-0.5 text-[10px] font-medium"
+                                                title={note.sourceRef ? `Cargada por Claude — ${note.sourceRef}` : 'Cargada por Claude'}
+                                            >
+                                                <Sparkles size={10} />
+                                                Claude
+                                            </span>
+                                        )}
                                     </div>
                                     <button
                                         onClick={() => onDeleteNote(index)}
@@ -185,6 +196,9 @@ export default function InternalNoteModal({
                                     </button>
                                 </div>
                                 <p className={styles.noteText}>{note.text}</p>
+                                {note.source === 'claude' && note.sourceRef && (
+                                    <p className="mt-1 text-[11px] text-muted-foreground italic">{note.sourceRef}</p>
+                                )}
                             </div>
                         ))}
 
