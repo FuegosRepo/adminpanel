@@ -3,7 +3,8 @@ import { sendEmail, processEmailTemplate } from '@/lib/emails/service'
 import { BaseLayout } from '@/lib/emails/templates/BaseLayout'
 import { QuoteFollowUpTemplate } from '@/lib/emails/templates/QuoteFollowUp'
 import { createClient } from '@/utils/supabase/server'
-import { emailTemplates } from '@/data/mockData' // Fallback or source of templates
+import { relanceTemplate } from '@/lib/emails/templates/presets'
+import { variablesFromOrderRow } from '@/lib/emails/templates/variables'
 
 export async function POST(request: Request) {
     try {
@@ -67,33 +68,10 @@ export async function POST(request: Request) {
             return NextResponse.json({ success: true, message: 'No se encontraron presupuestos para relanzar.', sentCount: 0 })
         }
 
-        // 2. Prepare Template
-        // Using ID '5' for "Relance devis" as per OrderCard.tsx
-        // In a real app we might fetch this from DB, but OrderCard uses mockData '5'
-        const templateId = '5'
-        // We can fetch from DB if needed, or use hardcoded if that's how it is. 
-        // routes.ts fetches from 'email_templates' table if templateId provided.
-
-        let subject = 'Relance - Votre devis Fuegos d\'Azur' // Default fallbacks
-        let content = 'Bonjour {{name}}, ...'
-
-        const { data: templateData } = await supabase
-            .from('email_templates')
-            .select('*')
-            .eq('id', templateId)
-            .single()
-
-        if (templateData) {
-            subject = templateData.subject
-            content = templateData.content
-        } else {
-            // Fallback to mock data if DB missing
-            const mockTemplate = emailTemplates.find(t => t.id === '5')
-            if (mockTemplate) {
-                subject = mockTemplate.subject
-                content = mockTemplate.content
-            }
-        }
+        // 2. Plantilla: la de relance predefinida (la misma del botón "Relanzar").
+        // Antes se buscaba en la base una plantilla con id "5", que no puede
+        // existir (los ids son uuid), y siempre terminaba usando la copia de mockData.
+        const { subject, content } = relanceTemplate()
 
         const headerUrl = process.env.EMAIL_HEADER_IMAGE_URL || 'https://fygptwzqzjgomumixuqc.supabase.co/storage/v1/object/public/budgets/imgemail/headerblack.png'
         const logoUrl = process.env.EMAIL_LOGO_IMAGE_URL || 'https://fygptwzqzjgomumixuqc.supabase.co/storage/v1/object/public/budgets/imgemail/minilogoblack.png'
@@ -148,12 +126,7 @@ export async function POST(request: Request) {
                     return false
                 }
 
-                const variables = {
-                    name: order.name || order.contact?.name || 'Client',
-                    eventDate: order.event_date ? new Date(order.event_date).toLocaleDateString('fr-FR') : 'Date à définir',
-                    guestCount: order.guest_count || 0,
-                    eventType: order.event_type || 'Evento'
-                }
+                const variables = variablesFromOrderRow(order)
 
                 const processedSubject = processEmailTemplate(subject, variables)
                 const processedContent = processEmailTemplate(content, variables)
@@ -180,7 +153,8 @@ export async function POST(request: Request) {
                         .from('email_logs')
                         .insert([{
                             order_id: order.id,
-                            template_id: templateId,
+                            // Predefinida: no tiene fila en email_templates (FK uuid).
+                            template_id: null,
                             recipient_email: order.email,
                             recipient_name: variables.name,
                             subject: processedSubject,

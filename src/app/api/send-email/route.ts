@@ -3,6 +3,8 @@ import { sendEmail, processEmailTemplate } from '@/lib/emails/service'
 import { BaseLayout } from '@/lib/emails/templates/BaseLayout'
 import { QuoteFollowUpTemplate } from '@/lib/emails/templates/QuoteFollowUp'
 import { createClient } from '@/utils/supabase/server'
+import { resolveTemplate, templateIdForLog } from '@/lib/emails/templates/resolveTemplate'
+import { variablesFromOrderRow } from '@/lib/emails/templates/variables'
 
 export async function POST(request: Request) {
   try {
@@ -17,7 +19,7 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json()
-    const { orderId, templateId, customSubject, customContent, type } = body
+    const { orderId, templateId, customSubject, customContent, type: requestedType } = body
 
     // Validar datos requeridos
     if (!orderId) {
@@ -41,35 +43,29 @@ export async function POST(request: Request) {
       )
     }
 
-    let subject = customSubject
-    let content = customContent
-
-    // Si se especificó una plantilla, usarla
-    if (templateId) {
-      const { data: template, error: templateError } = await supabase
-        .from('email_templates')
-        .select('*')
-        .eq('id', templateId)
-        .single()
-
-      if (templateError || !template) {
-        return NextResponse.json(
-          { error: 'Plantilla no encontrada' },
-          { status: 404 }
-        )
-      }
-
-      subject = template.subject
-      content = template.content
+    // Plantilla: predefinida (código) o personalizada (tabla email_templates).
+    // Si además vino texto editado a mano en el modal, ese texto manda.
+    const template = await resolveTemplate(supabase, templateId)
+    if (templateId && !template && !(customSubject && customContent)) {
+      return NextResponse.json(
+        { error: 'Plantilla no encontrada' },
+        { status: 404 }
+      )
     }
 
-    // Variables para reemplazar en la plantilla
-    const variables = {
-      name: order.name,
-      eventDate: order.event_date ? new Date(order.event_date).toLocaleDateString('fr-FR') : 'Date à définir',
-      guestCount: order.guest_count || 0,
-      eventType: order.event_type || 'Evento'
+    const subject: string = customSubject || template?.subject || ''
+    const content: string = customContent || template?.content || ''
+    const type: string | undefined = requestedType || template?.type
+
+    if (!subject.trim() || !content.trim()) {
+      return NextResponse.json(
+        { error: 'Falta el asunto o el contenido del email' },
+        { status: 400 }
+      )
     }
+
+    // Las mismas variables que muestran las vistas previas.
+    const variables = variablesFromOrderRow(order)
 
     // Procesar plantilla con variables
     const processedSubject = processEmailTemplate(subject, variables)
@@ -114,7 +110,7 @@ export async function POST(request: Request) {
       .from('email_logs')
       .insert([{
         order_id: orderId,
-        template_id: templateId || null,
+        template_id: templateIdForLog(templateId),
         recipient_email: order.email,
         recipient_name: order.name,
         subject: processedSubject,

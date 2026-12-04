@@ -5,11 +5,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import FilterBar from '@/components/FilterBar/FilterBar'
 import OrderCard from '@/components/OrderCard/OrderCard'
-import EmailModal from '@/components/EmailModal/EmailModal'
+import EmailModal, { type SendEmailPayload } from '@/components/EmailModal/EmailModal'
 import OrderDetails from '@/components/OrderDetails/OrderDetails'
 import ExternalBudgetsList from '@/components/ExternalBudgets/ExternalBudgetsList'
 import { CateringOrder, EmailTemplate, FilterOptions } from '@/types'
-import { emailTemplates } from '@/data/mockData'
 import { useOrders } from '@/hooks/useOrders'
 import { useSameDayCounts } from '@/hooks/useSameDayCounts'
 import { supabase } from '@/lib/supabaseClient'
@@ -77,12 +76,14 @@ export default function OrdersPage() {
         setEmailModal({ isOpen: false })
     }
 
-    const handleSendEmail = async (orderId: string, subject: string, content: string) => {
+    const handleSendEmail = async ({ orderId, subject, content, templateId, type }: SendEmailPayload) => {
         try {
+            // templateId y type van al servidor: antes se perdían, y un relance
+            // mandado desde el modal no usaba el diseño de relance ni sumaba al contador.
             const promise = fetch('/api/send-email', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ orderId, customSubject: subject, customContent: content })
+                body: JSON.stringify({ orderId, customSubject: subject, customContent: content, templateId, type })
             }).then(async res => {
                 const data = await res.json()
                 if (!res.ok) throw new Error(data.error || 'Error al enviar email')

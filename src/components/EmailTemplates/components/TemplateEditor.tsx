@@ -6,26 +6,27 @@ import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { TEMPLATE_VARIABLES, VARIABLE_SAMPLE_VALUES } from '../types'
-import type { PreviewEmailTemplate } from '../types'
+import { TEMPLATE_VARIABLES, SAMPLE_VARIABLES } from '../types'
+import type { EditableTemplate } from '../types'
+import { applyTemplate } from '@/lib/emails/templates/variables'
 
 interface TemplateEditorProps {
-    template: PreviewEmailTemplate
-    onChange: (updates: Partial<PreviewEmailTemplate>) => void
+    template: EditableTemplate
+    onChange: (updates: Partial<EditableTemplate>) => void
     onSave: () => void
+    saving?: boolean
+    /** Hay cambios sin guardar. */
+    dirty?: boolean
 }
 
+/** Misma función de reemplazo que usa el envío real. */
 function renderPreview(text: string): string {
-    let result = text
-    Object.entries(VARIABLE_SAMPLE_VALUES).forEach(([key, value]) => {
-        // split/join en vez de replaceAll: el target de tsconfig es es2020.
-        result = result.split(`{${key}}`).join(value)
-    })
-    return result
+    return applyTemplate(text, SAMPLE_VARIABLES)
 }
 
-export function TemplateEditor({ template, onChange, onSave }: TemplateEditorProps) {
+export function TemplateEditor({ template, onChange, onSave, saving = false, dirty = false }: TemplateEditorProps) {
     const readOnly = template.isPreset
+    const missingFields = !template.name.trim() || !template.subject.trim() || !template.content.trim()
 
     return (
         <div className="grid md:grid-cols-2 gap-4">
@@ -84,12 +85,18 @@ export function TemplateEditor({ template, onChange, onSave }: TemplateEditorPro
 
                     <Button
                         onClick={onSave}
-                        disabled={readOnly}
+                        disabled={readOnly || saving || missingFields || !dirty}
                         className="w-full gap-2"
-                        title={readOnly ? 'Duplicá la plantilla para poder editarla' : undefined}
+                        title={
+                            readOnly
+                                ? 'Duplicá la plantilla para poder editarla'
+                                : missingFields
+                                  ? 'Completá nombre, asunto y contenido'
+                                  : undefined
+                        }
                     >
                         <Save className="h-4 w-4" />
-                        Guardar cambios
+                        {saving ? 'Guardando…' : readOnly ? 'Predefinida: duplicala para editar' : dirty ? 'Guardar cambios' : 'Guardada'}
                     </Button>
                 </CardContent>
             </Card>

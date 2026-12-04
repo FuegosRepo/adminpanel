@@ -1,67 +1,68 @@
 import { useState, useEffect } from 'react'
-import { CateringOrder, EmailTemplate } from '@/types'
-import { emailTemplates } from '@/data/mockData'
+import { CateringOrder } from '@/types'
+import { useEmailTemplates } from '@/hooks/useEmailTemplates'
+import { applyTemplate, variablesFromOrder } from '@/lib/emails/templates/variables'
 import styles from './EmailModal.module.css'
+
+export interface SendEmailPayload {
+  orderId: string
+  subject: string
+  content: string
+  /** Plantilla elegida: id predefinido ("preset:…") o uuid de email_templates. */
+  templateId: string
+  /** "reminder" activa el diseño de relance y suma al contador de relances. */
+  type?: string
+}
 
 interface EmailModalProps {
   order: CateringOrder
   isOpen: boolean
   onClose: () => void
-  onSend: (orderId: string, subject: string, content: string, type?: string) => void
+  onSend: (payload: SendEmailPayload) => void
 }
 
+/**
+ * Envío de un email a un cliente a partir de una plantilla (predefinida o
+ * personalizada). El texto se puede retocar antes de enviar; las variables
+ * ({name}, {eventDate}…) las reemplaza el servidor con la misma función que
+ * usa esta vista previa.
+ */
 export default function EmailModal({ order, isOpen, onClose, onSend }: EmailModalProps) {
-  // Por defecto, usar la plantilla de relance (id: '5')
-  const [selectedTemplate, setSelectedTemplate] = useState<string>('5')
+  const { templates, relanceTemplateId } = useEmailTemplates()
+  const [selectedTemplate, setSelectedTemplate] = useState<string>(relanceTemplateId)
   const [subject, setSubject] = useState<string>('')
   const [content, setContent] = useState<string>('')
 
   // Cargar plantilla cuando se abre el modal o cambia la plantilla seleccionada
   useEffect(() => {
-    if (isOpen && selectedTemplate) {
-      const template = emailTemplates.find(t => t.id === selectedTemplate)
-      if (template) {
-        setSubject(template.subject)
-        setContent(template.content)
-      }
+    if (!isOpen) return
+    const template = templates.find(t => t.id === selectedTemplate)
+    if (template) {
+      setSubject(template.subject)
+      setContent(template.content)
     }
-  }, [isOpen, selectedTemplate])
+    // templates cambia de referencia en cada render; alcanza con su largo
+    // para enterarse de que llegaron las personalizadas.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, selectedTemplate, templates.length])
 
-  const replaceVariables = (text: string): string => {
-    return text
-      .replace(/{name}/g, order.contact.name)
-      .replace(/{email}/g, order.contact.email)
-      .replace(/{eventDate}/g, new Date(order.contact.eventDate).toLocaleDateString('es-ES'))
-      .replace(/{eventType}/g, order.contact.eventType)
-      .replace(/{guestCount}/g, order.contact.guestCount.toString())
-      .replace(/{phone}/g, order.contact.phone)
-      .replace(/{address}/g, order.contact.address)
-  }
+  const variables = variablesFromOrder(order)
+  const replaceVariables = (text: string): string => applyTemplate(text, variables)
+
+  const resetToRelance = () => setSelectedTemplate(relanceTemplateId)
 
   const handleSend = () => {
     if (subject.trim() && content.trim()) {
-      const currentTemplate = emailTemplates.find(t => t.id === selectedTemplate)
-      onSend(order.id, subject, content, currentTemplate?.type)
+      const currentTemplate = templates.find(t => t.id === selectedTemplate)
+      onSend({ orderId: order.id, subject, content, templateId: selectedTemplate, type: currentTemplate?.type })
       onClose()
-      // Reset form a la plantilla de relance por defecto
-      setSelectedTemplate('5')
-      const relanceTemplate = emailTemplates.find(t => t.id === '5')
-      if (relanceTemplate) {
-        setSubject(relanceTemplate.subject)
-        setContent(relanceTemplate.content)
-      }
+      resetToRelance()
     }
   }
 
   const handleClose = () => {
     onClose()
-    // Reset form a la plantilla de relance por defecto
-    setSelectedTemplate('5')
-    const relanceTemplate = emailTemplates.find(t => t.id === '5')
-    if (relanceTemplate) {
-      setSubject(relanceTemplate.subject)
-      setContent(relanceTemplate.content)
-    }
+    resetToRelance()
   }
 
   if (!isOpen) return null
@@ -84,11 +85,22 @@ export default function EmailModal({ order, isOpen, onClose, onSend }: EmailModa
               onChange={(e) => setSelectedTemplate(e.target.value)}
               className={styles.select}
             >
-              {emailTemplates.map((template) => (
-                <option key={template.id} value={template.id}>
-                  {template.name}
-                </option>
-              ))}
+              <optgroup label="Predefinidas">
+                {templates.filter(t => t.isPreset).map((template) => (
+                  <option key={template.id} value={template.id}>
+                    {template.name}
+                  </option>
+                ))}
+              </optgroup>
+              {templates.some(t => !t.isPreset) && (
+                <optgroup label="Personalizadas">
+                  {templates.filter(t => !t.isPreset).map((template) => (
+                    <option key={template.id} value={template.id}>
+                      {template.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
           </div>
 

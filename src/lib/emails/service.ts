@@ -1,6 +1,7 @@
 
 import { Resend } from 'resend'
 import { EmailParams, EmailResult } from './types'
+import { applyTemplate } from './templates/variables'
 
 // Lazy initialization to ensure env vars are available at runtime (Turbopack)
 function getResendClient() {
@@ -96,11 +97,6 @@ export function processEmailTemplate(
     template: string,
     variables: Record<string, string | number>
 ): string {
-    let processed = template
-
-    Object.entries(variables).forEach(([key, value]) => {
-        processed = processed.replaceAll(`{${key}}`, String(value))
-    })
-
-    return processed
+    // Misma función que usan las vistas previas (lib/emails/templates/variables.ts).
+    return applyTemplate(template, variables)
 }

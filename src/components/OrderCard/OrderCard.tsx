@@ -6,7 +6,7 @@ import { CateringOrder, EmailTemplate, PaymentMethod } from '@/types'
 import { differenceInDays } from 'date-fns'
 import { Mail, Eye, ChevronDown, ChevronUp, Clock, Trash2, FileText, StickyNote } from 'lucide-react'
 import { supabase } from '@/lib/supabaseClient'
-import { emailTemplates } from '@/data/mockData'
+import { RELANCE_TEMPLATE_ID } from '@/lib/emails/templates/presets'
 import { formatLocalDate } from '@/utils/dateUtils'
 import { ProductListResolver } from '@/components/admin/ProductListResolver'
 import { SameDayOrdersAlert } from '@/components/OrderDetails/SameDayOrdersAlert'
@@ -103,16 +103,14 @@ const OrderCard = ({
 
   const confirmRelance = async () => {
     try {
-      const template = emailTemplates.find(t => t.id === '5')
-      if (!template) return
+      // La plantilla de relance predefinida; el servidor la resuelve por id.
       const response = await fetch('/api/send-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           orderId: order.id,
-          customSubject: template.subject,
-          customContent: template.content,
-          type: template.type
+          templateId: RELANCE_TEMPLATE_ID,
+          type: 'reminder'
         })
       })
       if (response.ok) {

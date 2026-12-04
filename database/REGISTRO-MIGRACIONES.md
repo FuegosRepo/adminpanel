@@ -15,3 +15,4 @@ Las migraciones anteriores a este registro (archivos sueltos en esta carpeta y e
 | Fecha de aplicación | Archivo | Proyecto de pruebas | Base real | Quién | Notas |
 |---|---|---|---|---|---|
 | _pendiente_ | `2026-12-04_admin_settings.sql` | ☐ | ☐ | | Tabla de ajustes compartidos (Etapa 2) |
+| _pendiente_ | `2026-12-04_email_templates_permisos.sql` | ☐ | ☐ | | Permisos para guardar plantillas (Etapa 4). Solo si el panel dice que la base no permite guardar |
