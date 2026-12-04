@@ -1,5 +1,5 @@
 import React from "react";
-import { Save, CheckCircle2, FileText, Mail } from "lucide-react";
+import { Save, CheckCircle2, FileText, Mail, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface BudgetActionsProps {
@@ -7,6 +7,9 @@ interface BudgetActionsProps {
 	onApproveAndSend: () => void;
 	onMarkAsSent: () => void;
 	onGeneratePDF: () => void;
+	/** Arma el PDF sin guardarlo ni subirlo (ver useBudgetActions.handlePreviewPDF). */
+	onPreviewPDF?: () => void;
+	previewing?: boolean;
 	saving: boolean;
 	hasPdf: boolean;
 	hasUnsavedChanges: boolean;
@@ -18,6 +21,8 @@ export function BudgetActions({
 	onApproveAndSend,
 	onMarkAsSent,
 	onGeneratePDF,
+	onPreviewPDF,
+	previewing = false,
 	saving,
 	hasPdf,
 	hasUnsavedChanges,
@@ -25,6 +30,18 @@ export function BudgetActions({
 }: BudgetActionsProps) {
 	return (
 		<div className="mt-8 flex flex-wrap justify-end gap-3 pb-12">
+			{onPreviewPDF && (
+				<Button
+					onClick={onPreviewPDF}
+					disabled={previewing}
+					variant="ghost"
+					title="Ver cómo queda el PDF con lo que está en pantalla, sin guardarlo ni reemplazar el PDF del presupuesto"
+				>
+					<Eye className="mr-2 h-4 w-4" />
+					{previewing ? "Armando vista previa..." : "Vista previa del PDF"}
+				</Button>
+			)}
+
 			{hasUnsavedChanges ? (
 				<Button
 					onClick={onSave}
