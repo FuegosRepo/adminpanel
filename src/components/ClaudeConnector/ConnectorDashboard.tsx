@@ -1,11 +1,9 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { toast } from 'sonner'
 import {
     CheckCircle2,
     Circle,
-    Copy,
     Sparkles,
     Check,
     X,
@@ -18,6 +16,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { ConnectGuide } from './ConnectGuide'
 import { useChangeProposals } from '@/hooks/useChangeProposals'
 import { fetchRecentAgentActions, type AgentAction } from '@/services/agentActionsService'
 import { formatLocalDate } from '@/utils/dateUtils'
@@ -124,19 +123,10 @@ export function ConnectorDashboard({ setup }: { setup: ConnectorSetup }) {
     })
     const migrationApplied = activity ? !activity.tableMissing : false
 
-    const copyUrl = async () => {
-        if (!setup.resourceUrl) return
-        try {
-            await navigator.clipboard.writeText(setup.resourceUrl)
-            toast.success('URL copiada.')
-        } catch {
-            toast.error('No se pudo copiar. Seleccionala a mano.')
-        }
-    }
 
     return (
         <div className="space-y-4">
-            <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid gap-4">
                 <Card>
                     <CardHeader className="pb-2">
                         <CardTitle className="text-base flex items-center gap-2">
@@ -173,42 +163,9 @@ export function ConnectorDashboard({ setup }: { setup: ConnectorSetup }) {
                     </CardContent>
                 </Card>
 
-                <Card>
-                    <CardHeader className="pb-2">
-                        <CardTitle className="text-base flex items-center gap-2">
-                            <Sparkles className="h-4 w-4" /> Conectarlo en Claude
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3 text-sm">
-                        <div className="space-y-1">
-                            <p className="text-xs font-medium text-muted-foreground">URL del conector</p>
-                            {setup.resourceUrl ? (
-                                <div className="flex items-center gap-2">
-                                    <code className="flex-1 truncate rounded bg-muted px-2 py-1 text-xs">{setup.resourceUrl}</code>
-                                    <Button size="sm" variant="outline" onClick={copyUrl}>
-                                        <Copy className="h-3.5 w-3.5" />
-                                    </Button>
-                                </div>
-                            ) : (
-                                <p className="text-xs text-muted-foreground">Falta configurar MCP_RESOURCE_URL.</p>
-                            )}
-                        </div>
-                        <ol className="list-decimal pl-4 space-y-1 text-muted-foreground">
-                            <li>
-                                Un Owner del Team: <em>Organization settings → Connectors → Add → Custom → Web</em>, pegar la
-                                URL.
-                            </li>
-                            <li>
-                                Cada persona: <em>Customize → Connectors</em>, buscar el conector y apretar <em>Connect</em>.
-                            </li>
-                            <li>
-                                Recomendado: dejar <em>agregar_nota</em>, <em>guardar_link_carpeta</em> y{' '}
-                                <em>proponer_cambio</em> en <em>Needs approval</em>.
-                            </li>
-                        </ol>
-                    </CardContent>
-                </Card>
             </div>
+
+            <ConnectGuide resourceUrl={setup.resourceUrl} />
 
             <Card>
                 <CardHeader className="pb-2">
