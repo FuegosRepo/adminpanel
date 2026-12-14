@@ -11,8 +11,8 @@ import { Button } from '@/components/ui/button'
  * abren las pantallas exactas de claude.ai y la URL queda lista para copiar.
  *
  * Pantallas según la ayuda de Claude (support.claude.com, verificado 2026-12-14):
- * - Organization settings → Connectors (solo Owner del Team)
- * - Customize → Connectors (cada persona)
+ * - Customize → Connectors (cada persona; en planes individuales se agrega ahí)
+ * - Organization settings → Connectors (en planes Team, lo agrega el Owner)
  */
 const ADMIN_CONNECTORS = 'https://claude.ai/admin-settings/connectors'
 const MY_CONNECTORS = 'https://claude.ai/customize/connectors'
@@ -81,74 +81,78 @@ export function ConnectGuide({ resourceUrl }: { resourceUrl: string | null }) {
                     )}
                 </div>
 
-                {/* 1. Owner */}
+                {/* 1. Agregar */}
                 <div className="space-y-2">
-                    <StepTitle n={1} who="Solo el Owner del equipo de Claude, una vez" title="Agregar los conectores al equipo" />
+                    <StepTitle n={1} who="Una sola vez, desde la computadora" title="Agregar el panel a Claude" />
                     <div className="ml-8 space-y-2">
                         <ol className="list-decimal space-y-1 pl-4 text-muted-foreground">
+                            <li>Apretá el botón de abajo (se abre claude.ai, en Conectores).</li>
                             <li>
-                                Abrir los conectores del equipo y apretar <em>Add</em> → <em>Custom</em> → <em>Web</em>.
+                                Apretá <em>Agregar conector personalizado</em> (<em>Add custom connector</em>).
                             </li>
                             <li>
-                                Nombre: <strong>Panel Fuegos</strong>. URL: la dirección de arriba. Client ID y secret: vacíos.
+                                Nombre: <strong>Panel Fuegos</strong>. URL: apretá <em>Copiar</em> arriba y pegala. Lo demás, vacío.
                             </li>
                             <li>
-                                Si <strong>Gmail</strong> y <strong>Google Drive</strong> no están en la lista: <em>Browse connectors</em> → elegir
-                                cada uno → <em>Add to your team</em>.
+                                Apretá <em>Agregar</em> (<em>Add</em>).
                             </li>
                         </ol>
-                        <OpenButton href={ADMIN_CONNECTORS}>Abrir conectores del equipo</OpenButton>
-                    </div>
-                </div>
-
-                {/* 2. Permisos */}
-                <div className="space-y-2">
-                    <StepTitle n={2} who="Solo el Owner, en la misma pantalla" title="Pedir confirmación antes de escribir" />
-                    <div className="ml-8 space-y-1.5 text-muted-foreground">
-                        <p className="flex items-start gap-1.5">
-                            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                            Claude lee mails de clientes y de desconocidos. Para que un mail no le pueda dar órdenes, en cada conector →{' '}
-                            <em>Tools</em>:
+                        <OpenButton href={MY_CONNECTORS}>Abrir Conectores de Claude</OpenButton>
+                        <p className="text-xs text-muted-foreground">
+                            Si tu Claude es de un equipo y no te deja agregarlo, lo agrega el administrador del equipo desde{' '}
+                            <a href={ADMIN_CONNECTORS} target="_blank" rel="noopener noreferrer" className="underline">
+                                esta pantalla
+                            </a>
+                            .
                         </p>
-                        <ul className="list-disc space-y-0.5 pl-10">
-                            <li>
-                                <strong>Gmail</strong>: mandar, responder y reenviar → <em>Always ask</em> o <em>Blocked</em>. Leer y buscar →{' '}
-                                <em>Always allow</em>.
-                            </li>
-                            <li>
-                                <strong>Google Drive</strong>: crear y mover → <em>Always ask</em>.
-                            </li>
-                            <li>
-                                <strong>Panel Fuegos</strong>: agregar nota, guardar carpeta y proponer cambio → <em>Always ask</em>.
-                            </li>
-                        </ul>
                     </div>
                 </div>
 
-                {/* 3. Cada persona */}
+                {/* 2. Entrar */}
                 <div className="space-y-2">
-                    <StepTitle n={3} who="Cada persona que lo vaya a usar" title="Conectar tu cuenta" />
-                    <div className="ml-8 space-y-2">
-                        <ol className="list-decimal space-y-1 pl-4 text-muted-foreground">
-                            <li>
-                                Abrir tus conectores y apretar <em>Connect</em> en <strong>Panel Fuegos</strong>. Iniciás sesión con el usuario que
-                                te creamos (no se puede crear uno desde ahí).
-                            </li>
-                            <li>
-                                Hacer lo mismo con <strong>Gmail</strong> y <strong>Google Drive</strong>, con la cuenta de Google de Fuegos.
-                            </li>
-                            <li>
-                                En cada chat: botón <em>+</em> → <em>Connectors</em> → prender los tres.
-                            </li>
-                        </ol>
-                        <OpenButton href={MY_CONNECTORS}>Abrir mis conectores</OpenButton>
-                    </div>
+                    <StepTitle n={2} who="En la misma pantalla" title="Entrar al panel" />
+                    <ol className="ml-8 list-decimal space-y-1 pl-4 text-muted-foreground">
+                        <li>
+                            Al lado de <strong>Panel Fuegos</strong>, apretá <em>Conectar</em> (<em>Connect</em>).
+                        </li>
+                        <li>
+                            Se abre una página para iniciar sesión: poné <strong>el mail y la contraseña que te pasó Franco</strong>. Si te pide un
+                            código, pedíselo a Franco.
+                        </li>
+                        <li>
+                            Si pregunta si permitís el acceso: <em>Permitir</em> (<em>Allow</em>). Vas a volver a Claude con Panel Fuegos conectado.
+                        </li>
+                    </ol>
+                </div>
+
+                {/* 3. Gmail y Drive */}
+                <div className="space-y-2">
+                    <StepTitle n={3} who="En la misma pantalla" title="Conectar Gmail y Google Drive" />
+                    <ol className="ml-8 list-decimal space-y-1 pl-4 text-muted-foreground">
+                        <li>
+                            Buscá <strong>Gmail</strong>, apretá <em>Conectar</em> y elegí tu cuenta de Google de Fuegos.
+                        </li>
+                        <li>
+                            Lo mismo con <strong>Google Drive</strong>.
+                        </li>
+                        <li className="flex list-none items-start gap-1.5 -ml-4">
+                            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                            <span>
+                                Recomendado: en cada uno, en las acciones de <strong>enviar, responder, crear o guardar</strong>, elegí{' '}
+                                <em>Preguntar siempre</em> (<em>Always ask</em>). Así Claude no manda ni cambia nada sin tu sí.
+                            </span>
+                        </li>
+                    </ol>
                 </div>
 
                 {/* 4. Probar */}
                 <div className="space-y-2">
-                    <StepTitle n={4} who="Para ver que anda" title="Probar con un chat nuevo" />
+                    <StepTitle n={4} who="Para ver que anda" title="Probar en un chat nuevo" />
                     <div className="ml-8 space-y-1.5">
+                        <p className="text-xs text-muted-foreground">
+                            En claude.ai abrí un chat nuevo, apretá <em>+</em> al lado de donde escribís → <em>Conectores</em> y fijate que estén
+                            prendidos Panel Fuegos, Gmail y Drive. Después copiá una frase:
+                        </p>
                         {TEST_PROMPTS.map((p) => (
                             <div key={p} className="flex items-center gap-2 rounded-md border bg-muted/30 px-2 py-1.5">
                                 <span className="flex-1 text-xs">{p}</span>
