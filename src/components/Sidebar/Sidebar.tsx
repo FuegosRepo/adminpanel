@@ -7,6 +7,7 @@ import {
 	LayoutList,
 	Mail,
 	Bot,
+	MessageCircle,
 	Sparkles,
 	ClipboardList,
 	CreditCard,
@@ -60,6 +61,7 @@ const groups = [
 	{
 		label: "Herramientas",
 		links: [
+			{ href: "/asistente", label: "Asistente", icon: MessageCircle },
 			{ href: "/templates-preview", label: "Plantillas", icon: Mail },
 			{ href: "/conector-claude", label: "Conector Claude", icon: Bot },
 			{ href: "/reports", label: "Reportes", icon: BarChart3 },
