@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { OPS_PROMPT_SEED } from '@/components/MiseEnPlace/opsPromptSeed'
 import type { MiseEventInput, MisePlan, MiseTask } from '@/components/MiseEnPlace/types'
-import { estimateCostUSD, supportsCustomTemperature, pickModel } from '@/lib/ai/pricing'
+import { estimateCostUSD, supportsCustomTemperature, isReasoningModel, pickModel } from '@/lib/ai/pricing'
 
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY
 
@@ -10,6 +10,8 @@ const OPENAI_API_KEY = process.env.OPENAI_API_KEY
 // que gpt-4o-mini en responder — sin esto, Netlify corta la función antes
 // de que termine y devuelve un 504 en HTML (ver MiseEnPlaceManager.tsx).
 export const maxDuration = 60
+// Margen para auth + parseo dentro de los 60 s de Netlify.
+const OPENAI_BUDGET_MS = 52_000
 
 /**
  * A diferencia del asistente de compras (texto libre), acá se le pide a
@@ -145,12 +147,19 @@ export async function POST(request: NextRequest) {
         const systemPrompt = `${customPrompt || OPS_PROMPT_SEED}\n\n${OUTPUT_CONTRACT}`
         const userContent = `${weekLabel ? `SEMANA: ${weekLabel}\n\n` : ''}EVENTOS DE LA SEMANA:\n\n${events.map(describeEvent).join('\n\n---\n\n')}${instructions ? `\n\nINSTRUCCIONES ESPECÍFICAS PARA ESTA SEMANA (prevalecen sobre el devis):\n${instructions}` : ''}\n\nGenerá la mise en place de cada evento en el formato JSON indicado.`
 
-        const response = await fetch('https://api.openai.com/v1/chat/completions', {
+        // Netlify corta la función a los 60 s (límite fijo, maxDuration no lo
+        // amplía) y el navegador recibe un 504 en HTML. Cortamos nosotros antes
+        // para devolver un error claro, y le bajamos el esfuerzo de razonamiento
+        // al modelo: la mise en place es cálculo de cantidades, no necesita
+        // pensar "a fondo", y con esfuerzo por defecto pasaba el minuto.
+        const deadline = Date.now() + OPENAI_BUDGET_MS
+        const callOpenAI = (withEffort: boolean) => fetch('https://api.openai.com/v1/chat/completions', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 Authorization: `Bearer ${OPENAI_API_KEY}`,
             },
+            signal: AbortSignal.timeout(Math.max(1000, deadline - Date.now())),
             body: JSON.stringify({
                 model: OPENAI_MODEL,
                 messages: [
@@ -158,12 +167,32 @@ export async function POST(request: NextRequest) {
                     { role: 'user', content: userContent },
                 ],
                 ...(supportsCustomTemperature(OPENAI_MODEL) ? { temperature: 0.1 } : {}),
+                ...(withEffort ? { reasoning_effort: 'low' } : {}),
                 // max_completion_tokens (no max_tokens, deprecado): los modelos
                 // de razonamiento más nuevos (ej. gpt-6.1-sol) exigen este nombre.
                 max_completion_tokens: 4000,
                 response_format: { type: 'json_object' },
             }),
         })
+
+        let response: Response
+        try {
+            const useEffort = isReasoningModel(OPENAI_MODEL)
+            response = await callOpenAI(useEffort)
+            // Si algún modelo no acepta reasoning_effort, reintentar sin él.
+            if (useEffort && response.status === 400) {
+                const errText = await response.clone().text().catch(() => '')
+                if (errText.includes('reasoning_effort')) response = await callOpenAI(false)
+            }
+        } catch (err) {
+            if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+                return NextResponse.json(
+                    { error: `El modelo (${OPENAI_MODEL}) tardó más de ${Math.round(OPENAI_BUDGET_MS / 1000)} s en responder. Probá de nuevo, o con menos eventos a la vez.` },
+                    { status: 504 }
+                )
+            }
+            throw err
+        }
 
         if (!response.ok) {
             const errorData = await response.json().catch(() => null)

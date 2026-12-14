@@ -30,8 +30,12 @@ export function estimateCostUSD(model: string, promptTokens: number, completionT
  */
 const REASONING_MODEL_PREFIXES = ['gpt-6', 'o1', 'o3', 'o4']
 
+export function isReasoningModel(model: string): boolean {
+    return REASONING_MODEL_PREFIXES.some((prefix) => model.startsWith(prefix))
+}
+
 export function supportsCustomTemperature(model: string): boolean {
-    return !REASONING_MODEL_PREFIXES.some((prefix) => model.startsWith(prefix))
+    return !isReasoningModel(model)
 }
 
 /**
