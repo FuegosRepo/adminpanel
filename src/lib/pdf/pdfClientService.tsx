@@ -1,5 +1,5 @@
 import { pdf } from "@react-pdf/renderer";
-import { BudgetPdfDocument } from "./BudgetPdfDocument";
+import { renderBudgetDocument } from "./selectDocument";
 import { BudgetData } from "../types/budget";
 import { getBudgetPDFFilename } from "../pdfFilename";
 import { supabase } from "../supabaseClient"; // ✅ Use existing shared client
@@ -19,8 +19,10 @@ export async function generatePdfBlob(
 	console.log("🚀 Generating PDF on client-side...");
 	const startTime = performance.now();
 
-	// Generate the PDF document
-	const document = <BudgetPdfDocument budgetData={budgetData} />;
+	// Casamientos: devis actual. Resto de los eventos: diseño nuevo.
+	const document = renderBudgetDocument(budgetData, {
+		assetBaseUrl: window.location.origin,
+	});
 
 	// Convert to blob
 	const blob = await pdf(document).toBlob();

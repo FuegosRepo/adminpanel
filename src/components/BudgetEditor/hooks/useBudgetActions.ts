@@ -143,6 +143,32 @@ export function useBudgetActions({
 		}
 	};
 
+	/**
+	 * Vista previa del PDF con lo que está en pantalla (aunque no esté
+	 * guardado). A diferencia de "Generar PDF", no sube nada a Storage ni
+	 * cambia el pdf_url del presupuesto: el archivo vive solo en el navegador.
+	 */
+	const [previewing, setPreviewing] = useState(false);
+	const handlePreviewPDF = async () => {
+		setPreviewing(true);
+		try {
+			const { generatePdfBlob } = await import("@/lib/pdf/pdfClientService");
+			const { blob, filename } = await generatePdfBlob(editedData);
+			if (pdfPreview?.blobUrl) URL.revokeObjectURL(pdfPreview.blobUrl);
+			setPdfPreview({
+				blobUrl: URL.createObjectURL(blob),
+				filename: `VISTA PREVIA (no guardada) — ${filename}`,
+			});
+		} catch (error) {
+			console.error("Error armando la vista previa del PDF:", error);
+			toast.error(
+				`No se pudo armar la vista previa: ${error instanceof Error ? error.message : String(error)}`,
+			);
+		} finally {
+			setPreviewing(false);
+		}
+	};
+
 	const closePdfPreview = () => {
 		if (pdfPreview?.blobUrl) {
 			URL.revokeObjectURL(pdfPreview.blobUrl);
@@ -199,6 +225,8 @@ export function useBudgetActions({
 		handleDeleteBudget,
 		confirmDeleteBudget,
 		handleGeneratePDF,
+		handlePreviewPDF,
+		previewing,
 		closePdfPreview,
 		handleMarkAsSent,
 		confirmMarkAsSent,

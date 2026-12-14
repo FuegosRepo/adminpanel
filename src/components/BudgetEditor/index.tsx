@@ -363,6 +363,8 @@ export function BudgetEditor({ budgetId, onBudgetDeleted }: BudgetEditorProps) {
 				onApproveAndSend={actions.handleApproveAndSend}
 				onMarkAsSent={actions.handleMarkAsSent}
 				onGeneratePDF={actions.handleGeneratePDF}
+				onPreviewPDF={actions.handlePreviewPDF}
+				previewing={actions.previewing}
 				saving={saving}
 				hasPdf={!!budget?.pdf_url}
 				hasUnsavedChanges={hasUnsavedChanges}
