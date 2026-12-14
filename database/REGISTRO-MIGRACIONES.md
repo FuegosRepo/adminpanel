@@ -14,6 +14,14 @@ Las migraciones anteriores a este registro (archivos sueltos en esta carpeta y e
 
 | Fecha de aplicación | Archivo | Proyecto de pruebas | Base real | Quién | Notas |
 |---|---|---|---|---|---|
-| _pendiente_ | `2026-12-04_admin_settings.sql` | ☐ | ☐ | | Tabla de ajustes compartidos (Etapa 2) |
-| _pendiente_ | `2026-12-04_email_templates_permisos.sql` | ☐ | ☐ | | Permisos para guardar plantillas (Etapa 4). Solo si el panel dice que la base no permite guardar |
-| _pendiente_ | `2026-12-05_conector_claude.sql` | ☐ | ☐ | | Carpeta de Drive, propuestas de cambio y registro del conector (Etapa 3) |
+| 2026-12-14 | `2026-12-04_admin_settings.sql` | — (no hay proyecto de pruebas) | ☑ | Claude vía MCP, con OK de Franco | Tabla de ajustes compartidos (Etapa 2) |
+| no se aplica | `2026-12-04_email_templates_permisos.sql` | — | — | | Permisos para guardar plantillas (Etapa 4). No hace falta: el diagnóstico del 2026-12-14 muestra que `authenticated` ya puede escribir en `email_templates` |
+| 2026-12-14 | `2026-12-05_conector_claude.sql` | — (no hay proyecto de pruebas) | ☑ | Claude vía MCP, con OK de Franco | Carpeta de Drive, propuestas de cambio y registro del conector (Etapa 3) |
+
+## Backups
+
+| Fecha | Dónde | Contenido | Verificado |
+|---|---|---|---|
+| 2026-12-14 | `Documentos\\backups-fuegos` en la PC de Franco (fuera de los repos) | Esquema `public`, datos `public`, `auth.users` (pg_dump 17) | 1201 pedidos, 1186 presupuestos, 462 devis externos, 60 productos, 3 usuarios |
+
+La base está en el plan **Free** de Supabase: no tiene backups automáticos.
