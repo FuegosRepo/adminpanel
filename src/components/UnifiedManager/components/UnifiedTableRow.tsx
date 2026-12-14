@@ -34,6 +34,8 @@ const EVENT_TYPES: Record<string, string> = {
     mariage: 'Boda',
     anniversaire: 'Cumpleaños',
     bapteme: 'Bautizo',
+    'baptême': 'Bautizo',
+    'fête privée': 'Fiesta privada',
     corporatif: 'Corporativo',
     autre: 'Otro',
 }
@@ -84,7 +86,7 @@ export function UnifiedTableRow({ row, expanded, sameDay, pendingProposals, onTo
                     </Badge>
                     {order.contact.eventType && (
                         <Badge variant="outline" className="text-xs font-normal whitespace-nowrap">
-                            {EVENT_TYPES[order.contact.eventType] || order.contact.eventType}
+                            {EVENT_TYPES[order.contact.eventType.toLowerCase()] || order.contact.eventType}
                         </Badge>
                     )}
                 </div>
