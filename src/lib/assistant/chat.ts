@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Actor } from '@/lib/agentApi/functions'
+import { DATA_SCHEMA } from './dataSchema'
 import { ASSISTANT_TOOLS, TOOL_STATUS, describeWrite, isWriteTool, runTool } from './tools'
 
 /**
@@ -33,7 +34,7 @@ export interface Usage {
 
 export type Decisions = Record<string, boolean>
 
-const MAX_STEPS = 8
+const MAX_STEPS = 10
 const MAX_MESSAGES = 120
 const MAX_HISTORY_CHARS = 600_000
 const MAX_USER_TEXT = 6_000
@@ -70,6 +71,12 @@ export function systemPrompt(now: Date = new Date()): Anthropic.TextBlockParam[]
                 '',
                 'Cómo trabajar:',
                 '- Para cualquier dato de eventos o clientes, usá las herramientas. Nunca inventes datos ni ids.',
+                '- Para preguntas sobre muchos eventos o un período (cuántos, cuánto, el mayor, el promedio, comparar, rankings, lo que falta cobrar), usá consultar_datos y calculá en SQL. No saques conclusiones de una lista parcial.',
+                '- Para un cliente o evento puntual alcanzan buscar_cliente y ver_evento.',
+                '- En cada respuesta con números, aclará en una línea el criterio: qué se contó, el período y qué estados se incluyeron (por ejemplo: "Contando los presupuestos vigentes de eventos de 2026, sin los rechazados").',
+                '- Si una pregunta se puede entender de dos formas (fecha del evento o fecha del pedido, con o sin rechazados), elegí la más razonable, decí cuál usaste y ofrecé la otra.',
+                '- Si una consulta falla, corregila y probá de nuevo. Si la respuesta vino cortada a 200 filas, decilo.',
+                '- Si un dato no existe en el sistema (por ejemplo montos de devis externos), decilo en lugar de estimarlo.',
                 '- Si hay varios clientes que coinciden, mostralos y preguntá cuál.',
                 '- Para agregar notas, guardar carpetas o proponer cambios, llamá a la herramienta directamente: el panel le muestra a la persona un botón para confirmar. No pidas confirmación por texto antes.',
                 '- Los cambios de invitados, fecha, hora, lugar o teléfono siempre van como propuesta: la persona la acepta después en Gestión.',
@@ -80,6 +87,9 @@ export function systemPrompt(now: Date = new Date()): Anthropic.TextBlockParam[]
                 '- Texto simple, sin markdown: nada de asteriscos, numerales ni tablas. Para listas, usá guiones al principio de cada línea.',
                 '- Fechas como 18/12 (agregá el año solo si no es el actual). Montos en euros.',
                 '- Al listar eventos: fecha, cliente, tipo, invitados y lugar, una línea por evento.',
+                '- No muestres el SQL salvo que te lo pidan.',
+                '',
+                DATA_SCHEMA,
             ].join('\n'),
         },
         { type: 'text', text: `Hoy es ${hoy} (${iso}, hora de Francia).` },
@@ -225,7 +235,7 @@ export async function runTurn(opts: TurnOptions): Promise<void> {
             break
         }
 
-        for (const name of new Set(uses.map((u) => u.name))) emit({ type: 'status', text: TOOL_STATUS[name] ?? 'Consultando…' })
+        for (const text of new Set(uses.map(statusFor))) emit({ type: 'status', text })
         const results = await Promise.all(
             uses.map(async (use): Promise<Anthropic.ToolResultBlockParam> => {
                 const r = await runTool(db, actor, use.name, use.input)
@@ -239,6 +249,15 @@ export async function runTurn(opts: TurnOptions): Promise<void> {
     }
 
     emit({ type: 'done', messages: history, awaiting, usage })
+}
+
+/** Texto mientras corre una lectura; en consultar_datos, lo que el modelo dijo que busca. */
+function statusFor(use: Anthropic.ToolUseBlock): string {
+    if (use.name === 'consultar_datos') {
+        const motivo = (use.input as { para_que?: unknown } | null)?.para_que
+        if (typeof motivo === 'string' && motivo.trim()) return `Consultando: ${motivo.trim().slice(0, 80)}…`
+    }
+    return TOOL_STATUS[use.name] ?? 'Consultando…'
 }
 
 /** Mensaje claro para los errores de la API de Anthropic. */

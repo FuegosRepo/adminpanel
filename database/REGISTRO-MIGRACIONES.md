@@ -17,6 +17,7 @@ Las migraciones anteriores a este registro (archivos sueltos en esta carpeta y e
 | 2026-12-14 | `2026-12-04_admin_settings.sql` | — (no hay proyecto de pruebas) | ☑ | Claude vía MCP, con OK de Franco | Tabla de ajustes compartidos (Etapa 2) |
 | no se aplica | `2026-12-04_email_templates_permisos.sql` | — | — | | Permisos para guardar plantillas (Etapa 4). No hace falta: el diagnóstico del 2026-12-14 muestra que `authenticated` ya puede escribir en `email_templates` |
 | 2026-12-14 | `2026-12-05_conector_claude.sql` | — (no hay proyecto de pruebas) | ☑ | Claude vía MCP, con OK de Franco | Carpeta de Drive, propuestas de cambio y registro del conector (Etapa 3) |
+| 2026-12-15 | `2026-12-15_asistente_lectura.sql` | — (no hay proyecto de pruebas) | ☑ | Claude vía MCP, con OK de Franco | Vistas de solo lectura (esquema `asistente`), rol `asistente_lector` y función `asistente_consulta` para el Asistente del panel. Solo agrega objetos; backup de referencia: el del 2026-12-14 |
 
 ## Backups
 

@@ -27,6 +27,20 @@ const orderId = {
 
 export const ASSISTANT_TOOLS: Anthropic.Tool[] = [
     {
+        name: 'consultar_datos',
+        description:
+            'Corre una consulta SQL de solo lectura (PostgreSQL, un solo SELECT) sobre las vistas del sistema: eventos, presupuestos, cobros, devis_externos, productos, mails_enviados, mise_en_place y propuestas_cambio. ' +
+            'Usala para conteos, totales, rankings, comparaciones y cualquier pregunta sobre muchos eventos o sobre un período. Devuelve hasta 200 filas.',
+        input_schema: {
+            type: 'object',
+            properties: {
+                consulta: { type: 'string', description: 'Un solo SELECT (o WITH ... SELECT), sin punto y coma.' },
+                para_que: { type: 'string', description: 'En pocas palabras, qué querés averiguar (se muestra mientras corre).' },
+            },
+            required: ['consulta'],
+        },
+    },
+    {
         name: 'buscar_cliente',
         description: 'Busca eventos por nombre o mail del cliente. Devuelve hasta 10, del más reciente al más viejo.',
         input_schema: {
@@ -123,6 +137,27 @@ function optStr(input: Input, key: string): string | undefined {
     return typeof v === 'string' && v.trim() ? v : undefined
 }
 
+/** Tope de lo que se le devuelve al modelo por consulta (~15k tokens). */
+export const MAX_QUERY_RESULT_CHARS = 60_000
+
+/** consultar_datos: SELECT sobre el esquema `asistente` vía public.asistente_consulta (solo lectura, 200 filas). */
+async function consultarDatos(db: SupabaseClient, consulta: string): Promise<{ content: string; isError: boolean }> {
+    const q = consulta.trim()
+    if (!q) return { content: 'Falta la consulta.', isError: true }
+    const { data, error } = await db.rpc('asistente_consulta', { consulta: q })
+    if (error) {
+        // Son errores de Postgres (columna que no existe, sintaxis, consulta muy pesada): le sirven al modelo para corregir.
+        return { content: `La consulta falló: ${error.message}`, isError: true }
+    }
+    let text = JSON.stringify(data)
+    if (text.length > MAX_QUERY_RESULT_CHARS) {
+        text =
+            text.slice(0, MAX_QUERY_RESULT_CHARS) +
+            '… [resultado cortado por largo: pedí menos columnas o agregá con GROUP BY]'
+    }
+    return { content: text, isError: false }
+}
+
 /** Ejecuta una herramienta y devuelve el texto para el tool_result. */
 export async function runTool(
     db: SupabaseClient,
@@ -134,6 +169,8 @@ export async function runTool(
     try {
         let result: unknown
         switch (name) {
+            case 'consultar_datos':
+                return await consultarDatos(db, str(input, 'consulta'))
             case 'buscar_cliente':
                 result = await buscarCliente(db, str(input, 'texto'))
                 break
@@ -196,6 +233,7 @@ export function describeWrite(name: string, rawInput: unknown, eventName: string
 
 /** Etiqueta mientras corre una lectura ("Buscando cliente…"). */
 export const TOOL_STATUS: Record<string, string> = {
+    consultar_datos: 'Consultando los datos…',
     buscar_cliente: 'Buscando cliente…',
     ver_evento: 'Leyendo el evento…',
     eventos_de_la_semana: 'Consultando eventos…',
